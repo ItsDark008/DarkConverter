@@ -40,7 +40,26 @@
     "category": "Utility",
     "shortDescription": "Any file. Local speed.",
     "longDescription": "DarkConverter is a fast, privacy-focused desktop file converter for images, video, audio, documents, structured data and archives.",
-    "license": "MIT"
+    "license": "MIT",
+    "licenseFile": "../LICENSE",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true },
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": false,
+        "languages": ["English"]
+      },
+      "wix": {
+        "language": "en-US"
+      }
+    }
   },
   "plugins": {}
 }
