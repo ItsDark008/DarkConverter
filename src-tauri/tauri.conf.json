@@ -1,0 +1,46 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "DarkConverter",
+  "mainBinaryName": "darkconverter",
+  "identifier": "app.darkconverter.desktop",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:1422",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "label": "main",
+        "title": "DarkConverter",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 960,
+        "minHeight": 620,
+        "center": true,
+        "resizable": true,
+        "decorations": false,
+        "shadow": true,
+        "backgroundColor": "#000000",
+        "dragDropEnabled": false,
+        "theme": "Dark"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' http://127.0.0.1:1422 http://localhost:1422 ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "publisher": "DarkConverter",
+    "copyright": "Copyright © 2026 ItsDark008. MIT License.",
+    "category": "Utility",
+    "shortDescription": "Any file. Local speed.",
+    "longDescription": "DarkConverter is a fast, privacy-focused desktop file converter for images, video, audio, documents, structured data and archives.",
+    "license": "MIT"
+  },
+  "plugins": {}
+}

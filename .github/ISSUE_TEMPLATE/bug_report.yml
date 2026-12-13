@@ -1,0 +1,56 @@
+name: Bug report
+description: Something does not work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting a problem. Please do not include private files or personal information.
+  - type: input
+    id: version
+    attributes:
+      label: DarkConverter version
+      description: Shown in the sidebar and on the About page.
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11
+        - Windows 10
+        - Ubuntu / Debian
+        - Fedora
+        - Arch Linux
+        - Other Linux
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Conversion category
+      options:
+        - Images
+        - Video
+        - Audio
+        - Documents
+        - Data
+        - Archives
+        - Application / UI
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Image Converter
+        2. Drop a .png file and select WEBP
+        3. Click Start conversion
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true

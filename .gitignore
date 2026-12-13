@@ -1,0 +1,8 @@
+node_modules
+dist
+.darkconverter-data
+src-tauri/target
+src-tauri/gen
+coverage
+*.local
+.DS_Store
