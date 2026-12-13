@@ -1,0 +1,6 @@
+{
+  "bundle": {
+    "externalBin": ["binaries/darkconverter-node"],
+    "resources": ["server-bundle"]
+  }
+}

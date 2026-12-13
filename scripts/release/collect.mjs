@@ -2,7 +2,7 @@
 // Copies a target's bundles into one folder with clear names:
 //   DarkConverter_<version>_<platform>_<arch>[-setup].<ext>
 // and creates a portable archive containing the application binary.
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
@@ -63,12 +63,20 @@ for (const [dir, predicate, name] of rules) {
   else console.warn(`No ${dir} bundle found for ${target}.`);
 }
 
-// Portable archive: the application binary plus license and README.
+// Portable archive: the application binary, Node sidecar runtime, server bundle, license and README.
 const staging = join(out, ".portable");
 rmSync(staging, { recursive: true, force: true });
 mkdirSync(staging, { recursive: true });
 const binary = platform === "windows" ? "darkconverter.exe" : "darkconverter";
+const sidecar = platform === "windows" ? "darkconverter-node.exe" : "darkconverter-node";
 copyFileSync(join(releaseDir, binary), join(staging, binary));
+if (existsSync(join(releaseDir, sidecar))) {
+  copyFileSync(join(releaseDir, sidecar), join(staging, sidecar));
+}
+const serverBundleSrc = join("src-tauri", "server-bundle");
+if (existsSync(serverBundleSrc)) {
+  cpSync(serverBundleSrc, join(staging, "server-bundle"), { recursive: true });
+}
 for (const doc of ["LICENSE", "README.md"]) {
   if (existsSync(doc)) copyFileSync(doc, join(staging, doc));
 }

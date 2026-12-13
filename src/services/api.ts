@@ -16,8 +16,28 @@ import type {
   UpdateMode,
 } from "@/types/api";
 
+let apiBasePromise: Promise<string> | null = null;
+let resolvedApiBase = "";
+
+export function getApiBase(): Promise<string> {
+  if (!apiBasePromise) {
+    apiBasePromise = (async () => {
+      if (!isTauriRuntime()) return "";
+      const url = await invoke<string | null>("app_backend_url");
+      resolvedApiBase = url ? url.replace(/\/+$/, "") : "";
+      return resolvedApiBase;
+    })().catch((err: unknown) => {
+      apiBasePromise = null;
+      const message = typeof err === "string" ? err : err instanceof Error ? err.message : "Local conversion engine failed to start.";
+      throw { message } satisfies AppError;
+    });
+  }
+  return apiBasePromise;
+}
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, init);
+  const base = await getApiBase();
+  const res = await fetch(`${base}${url}`, init);
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
     let code: string | undefined;
@@ -159,7 +179,7 @@ export const api = {
   },
 
   downloadUrl(id: string): string {
-    return `/api/files/${encodeURIComponent(id)}/download`;
+    return `${resolvedApiBase}/api/files/${encodeURIComponent(id)}/download`;
   },
 
   async checkAppUpdate(now: boolean): Promise<UpdateInfo> {

@@ -48,9 +48,20 @@ export function createApiMiddleware(managerInstance?: ConversionManager) {
       return;
     }
 
+    const origin = req.headers.origin;
+    res.setHeader("Access-Control-Allow-Origin", origin || "*");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+
     const url = new URL(rawUrl, "http://localhost");
     const pathname = url.pathname;
     const method = (req.method ?? "GET").toUpperCase();
+
+    if (method === "OPTIONS") {
+      res.statusCode = 204;
+      res.end();
+      return;
+    }
 
     try {
       // SSE live updates

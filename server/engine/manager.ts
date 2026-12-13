@@ -128,7 +128,8 @@ export class ConversionManager extends EventEmitter {
 
   constructor(dataDir?: string) {
     super();
-    this.dataDir = dataDir ?? path.join(process.cwd(), ".darkconverter-data");
+    const envDataDir = process.env.DARKCONVERTER_DATA_DIR?.trim();
+    this.dataDir = dataDir ?? (envDataDir || path.join(process.cwd(), ".darkconverter-data"));
     this.binDir = path.join(this.dataDir, "bin");
     this.tempDir = path.join(this.dataDir, "temp");
     this.outputDir = dataDir ? path.join(this.dataDir, "outputs") : defaultOutputDir();

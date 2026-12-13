@@ -12,9 +12,14 @@ const privateKey = process.env.TAURI_SIGNING_PRIVATE_KEY?.trim();
 const pubkey = process.env.TAURI_UPDATER_PUBKEY?.trim();
 const repository = process.env.GITHUB_REPOSITORY?.trim();
 
-const config = {};
+const config = {
+  bundle: {
+    externalBin: ["binaries/darkconverter-node"],
+    resources: ["server-bundle"],
+  },
+};
 if (privateKey && pubkey && repository) {
-  config.bundle = { createUpdaterArtifacts: true };
+  config.bundle.createUpdaterArtifacts = true;
   config.plugins = {
     updater: {
       pubkey,

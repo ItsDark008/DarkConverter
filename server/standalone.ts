@@ -1,9 +1,11 @@
 import fs from "node:fs";
 import http from "node:http";
+import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { createApiMiddleware } from "./middleware.ts";
 
-const PORT = Number(process.env.PORT ?? 1422);
+const PORT = process.env.PORT !== undefined ? Number(process.env.PORT) : 1422;
+const SERVER_ONLY = process.env.DARKCONVERTER_SERVER_ONLY === "1";
 const DIST_DIR = path.resolve(process.cwd(), "dist");
 
 const MIME: Record<string, string> = {
@@ -21,6 +23,12 @@ const apiMiddleware = createApiMiddleware();
 
 const server = http.createServer((req, res) => {
   void apiMiddleware(req, res, () => {
+    if (SERVER_ONLY) {
+      res.statusCode = 404;
+      res.end("Not found");
+      return;
+    }
+
     const urlPath = (req.url ?? "/").split("?")[0] ?? "/";
     const safeRel = path.normalize(urlPath).replace(/^(\.\.[/\\])+/, "");
     let filePath = path.join(DIST_DIR, safeRel === "/" ? "index.html" : safeRel);
@@ -43,5 +51,19 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, "127.0.0.1", () => {
-  console.log(`DarkConverter running at http://127.0.0.1:${PORT}`);
+  const addr = server.address() as AddressInfo | null;
+  const actualPort = addr?.port ?? PORT;
+  console.log(`DARKCONVERTER_READY:${actualPort}`);
+  if (!SERVER_ONLY) {
+    console.log(`DarkConverter running at http://127.0.0.1:${actualPort}`);
+  }
 });
+
+// When launched as a Tauri sidecar with piped stdin, exit cleanly if the parent dies.
+if (SERVER_ONLY) {
+  process.stdin.resume();
+  process.stdin.on("end", () => {
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 1000).unref();
+  });
+}

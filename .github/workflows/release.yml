@@ -70,6 +70,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Verify tag matches project version
         run: node scripts/release/check-version.mjs "${{ env.RELEASE_TAG }}"
+      - name: Prepare standalone server sidecar
+        run: node scripts/prepare-sidecar.mjs --target ${{ matrix.target }}
       - name: Prepare release configuration
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}

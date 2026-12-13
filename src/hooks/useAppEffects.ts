@@ -3,7 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { toast } from "sonner";
 import { t } from "@/i18n";
-import { api } from "@/services/api";
+import { api, getApiBase } from "@/services/api";
 import { isTauriRuntime, lighten, oledPalette, readableTextOn } from "@/lib/utils";
 import { PAGE_ORDER, useApp } from "@/stores/app";
 import { useJobs } from "@/stores/jobs";
@@ -12,68 +12,77 @@ import type { ConversionJob, EngineCapabilities, InstallProgress, Settings, Upda
 /** Subscribes to live server-sent conversion events and loads the initial job list. */
 export function useBackendEvents() {
   useEffect(() => {
+    let closed = false;
+    let source: EventSource | null = null;
+
     api
       .jobsList()
       .then((jobs) => useJobs.getState().setJobs(jobs))
       .catch(() => useJobs.getState().setJobs([]));
 
-    const source = new EventSource("/api/events");
+    void getApiBase()
+      .then((base) => {
+        if (closed) return;
+        source = new EventSource(`${base}/api/events`);
 
-    source.addEventListener("job", (ev) => {
-      try {
-        const job = JSON.parse((ev as MessageEvent<string>).data) as ConversionJob;
-        useJobs.getState().upsertJob(job);
-      } catch {
-        // Ignore malformed event payloads
-      }
-    });
+        source.addEventListener("job", (ev) => {
+          try {
+            const job = JSON.parse((ev as MessageEvent<string>).data) as ConversionJob;
+            useJobs.getState().upsertJob(job);
+          } catch {
+            // Ignore malformed event payloads
+          }
+        });
 
-    source.addEventListener("jobs", (ev) => {
-      try {
-        const jobs = JSON.parse((ev as MessageEvent<string>).data) as ConversionJob[];
-        useJobs.getState().setJobs(jobs);
-      } catch {
-        // Ignore malformed event payloads
-      }
-    });
+        source.addEventListener("jobs", (ev) => {
+          try {
+            const jobs = JSON.parse((ev as MessageEvent<string>).data) as ConversionJob[];
+            useJobs.getState().setJobs(jobs);
+          } catch {
+            // Ignore malformed event payloads
+          }
+        });
 
-    source.addEventListener("history", () => {
-      useApp.getState().bumpHistory();
-      api
-        .jobsList()
-        .then((jobs) => useJobs.getState().setJobs(jobs))
-        .catch(() => undefined);
-    });
+        source.addEventListener("history", () => {
+          useApp.getState().bumpHistory();
+          api
+            .jobsList()
+            .then((jobs) => useJobs.getState().setJobs(jobs))
+            .catch(() => undefined);
+        });
 
-    source.addEventListener("settings", (ev) => {
-      try {
-        const settings = JSON.parse((ev as MessageEvent<string>).data) as Settings;
-        useApp.getState().setSettings(settings);
-      } catch {
-        // Ignore malformed event payloads
-      }
-    });
+        source.addEventListener("settings", (ev) => {
+          try {
+            const settings = JSON.parse((ev as MessageEvent<string>).data) as Settings;
+            useApp.getState().setSettings(settings);
+          } catch {
+            // Ignore malformed event payloads
+          }
+        });
 
-    source.addEventListener("installProgress", (ev) => {
-      try {
-        const progress = JSON.parse((ev as MessageEvent<string>).data) as InstallProgress;
-        useApp.getState().setInstallProgress(progress);
-      } catch {
-        // Ignore malformed event payloads
-      }
-    });
+        source.addEventListener("installProgress", (ev) => {
+          try {
+            const progress = JSON.parse((ev as MessageEvent<string>).data) as InstallProgress;
+            useApp.getState().setInstallProgress(progress);
+          } catch {
+            // Ignore malformed event payloads
+          }
+        });
 
-    source.addEventListener("capabilities", (ev) => {
-      try {
-        const caps = JSON.parse((ev as MessageEvent<string>).data) as EngineCapabilities;
-        useApp.getState().setCapabilities(caps);
-      } catch {
-        // Ignore malformed event payloads
-      }
-    });
+        source.addEventListener("capabilities", (ev) => {
+          try {
+            const caps = JSON.parse((ev as MessageEvent<string>).data) as EngineCapabilities;
+            useApp.getState().setCapabilities(caps);
+          } catch {
+            // Ignore malformed event payloads
+          }
+        });
+      })
+      .catch(() => undefined);
 
     return () => {
-      source.close();
+      closed = true;
+      source?.close();
     };
   }, []);
 }

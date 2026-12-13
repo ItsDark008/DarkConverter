@@ -3,6 +3,10 @@ dist
 .darkconverter-data
 src-tauri/target
 src-tauri/gen
+src-tauri/binaries
+src-tauri/server-bundle
+release-config.json
+release
 coverage
 *.local
 .DS_Store
