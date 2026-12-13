@@ -3,23 +3,43 @@ import { cn } from "@/lib/utils";
 import type { ConversionCategory } from "@/types/api";
 
 /**
- * The DarkConverter mark: an open hexagon in the accent color enclosing dual opposing horizontal conversion arrows.
+ * The DarkConverter mark: Orbital Cycle — two symmetric conversion arcs (accent + foreground)
+ * orbiting a central dot.
  */
 export function LogoMark({ className, title = "DarkConverter" }: { className?: string; title?: string }) {
   return (
-    <svg viewBox="200 140 624 720" className={cn("size-6", className)} role="img" aria-label={title}>
+    <svg viewBox="96 96 320 320" className={cn("size-6", className)} role="img" aria-label={title}>
       <path
-        d="M584.7 254 L771.8 362 L771.8 662 L512 812 L252.2 662 L252.2 362 L439.3 254"
+        d="M 141.36 214.27 A 122 122 0 0 1 367.45 206.38"
         fill="none"
         stroke="var(--dl-accent)"
-        strokeWidth="64"
+        strokeWidth="30"
+        strokeLinecap="round"
+      />
+      <path
+        d="M 380.03 155.92 L 367.45 206.38 L 316.59 195.57"
+        fill="none"
+        stroke="var(--dl-accent)"
+        strokeWidth="30"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <path d="M380 452 H 644" fill="none" stroke="currentColor" strokeWidth="62" strokeLinecap="round" />
-      <path d="M562 374 L644 452 L562 530" fill="none" stroke="currentColor" strokeWidth="62" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M644 576 H 380" fill="none" stroke="currentColor" strokeWidth="62" strokeLinecap="round" />
-      <path d="M462 498 L380 576 L462 654" fill="none" stroke="currentColor" strokeWidth="62" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M 370.64 297.73 A 122 122 0 0 1 144.55 305.62"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="30"
+        strokeLinecap="round"
+      />
+      <path
+        d="M 131.97 356.08 L 144.55 305.62 L 195.41 316.43"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="30"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="256" cy="256" r="20" fill="currentColor" />
     </svg>
   );
 }

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/darkconverter.svg" alt="DarkConverter — Any file. Local speed." width="96">
+  <img src="public/darkconverter.svg" alt="DarkConverter — Any file. Local speed." width="120">
 </p>
 
 <h1 align="center">DarkConverter</h1>
