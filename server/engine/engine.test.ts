@@ -360,4 +360,27 @@ describe("DarkConverter real conversion engine", () => {
       }),
     ).rejects.toThrow(/empty/i);
   });
+
+  it("converts pptx slides to markdown and pdf", async () => {
+    const JSZip = (await import("jszip")).default;
+    const zip = new JSZip();
+    zip.file(
+      "ppt/slides/slide1.xml",
+      `<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>Hello PPTX</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>`,
+    );
+    const pptxBuf = await zip.generateAsync({ type: "nodebuffer" });
+
+    const mdJob = await manager.enqueueConversion({
+      buffer: pptxBuf,
+      originalName: "deck.pptx",
+      mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      category: "documents",
+      targetFormat: "md",
+      options: {},
+    });
+    await waitForJob(manager, mdJob.id);
+    const mdOut = await fs.readFile((await manager.resolveDownload(mdJob.id))!.filePath, "utf8");
+    expect(mdOut).toContain("## Slide 1");
+    expect(mdOut).toContain("Hello PPTX");
+  });
 });

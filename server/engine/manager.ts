@@ -22,7 +22,7 @@ import { dirSizeBytes, getCapabilities, resolveBinary } from "./capabilities.ts"
 import { convertData } from "./data.ts";
 import { convertDocument } from "./documents.ts";
 import { convertImage } from "./images.ts";
-import { installManaged7z, installManagedFfmpeg, installManagedLibreOffice } from "./installer.ts";
+import { installManaged7z, installManagedFfmpeg, installManagedLibreOffice, installManagedTar } from "./installer.ts";
 import { convertMedia } from "./media.ts";
 import { normalizeFormat, outputExtensionFor, sanitizeFilename, stripExtension, validateConversionPair, validateMagicBytes } from "./validation.ts";
 
@@ -226,6 +226,9 @@ export class ConversionManager extends EventEmitter {
       }
       if (targets.includes("7z")) {
         await installManaged7z(this.binDir, emit);
+      }
+      if (targets.includes("tar")) {
+        await installManagedTar(this.binDir, emit);
       }
       if (targets.includes("libreoffice")) {
         await installManagedLibreOffice(this.binDir, emit);

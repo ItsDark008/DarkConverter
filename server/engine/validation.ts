@@ -79,6 +79,7 @@ export async function validateMagicBytes(filePath: string, expectedFormat: strin
         break;
       case "zip":
       case "docx":
+      case "pptx":
       case "odt":
         if (header[0] !== 0x50 || header[1] !== 0x4b) {
           return `File does not have a valid ${expectedFormat.toUpperCase()} archive signature.`;

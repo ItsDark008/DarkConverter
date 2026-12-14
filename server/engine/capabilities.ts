@@ -55,7 +55,7 @@ let cachedAllowSystem = true;
 
 export async function resolveBinary(
   binDir: string,
-  name: "ffmpeg" | "ffprobe" | "7z" | "libreoffice",
+  name: "ffmpeg" | "ffprobe" | "7z" | "tar" | "libreoffice",
   allowSystem: boolean,
 ): Promise<{ path: string; source: "managed" | "system" } | null> {
   const managed = await findManagedBinary(binDir, name);
@@ -76,11 +76,11 @@ export async function resolveBinary(
 export async function probeTools(binDir: string, allowSystem = true, forceRefresh = false): Promise<EngineToolStatus[]> {
   if (cachedTools && cachedAllowSystem === allowSystem && !forceRefresh) return cachedTools;
 
-  const [ffmpegRes, ffprobeRes, sevenZipRes, tarPath, gzipPath, sofficeRes] = await Promise.all([
+  const [ffmpegRes, ffprobeRes, sevenZipRes, tarRes, gzipPath, sofficeRes] = await Promise.all([
     resolveBinary(binDir, "ffmpeg", allowSystem),
     resolveBinary(binDir, "ffprobe", allowSystem),
     resolveBinary(binDir, "7z", allowSystem),
-    allowSystem ? which("tar") : Promise.resolve(null),
+    resolveBinary(binDir, "tar", allowSystem),
     allowSystem ? which("gzip") : Promise.resolve(null),
     resolveBinary(binDir, "libreoffice", allowSystem),
   ]);
@@ -88,6 +88,7 @@ export async function probeTools(binDir: string, allowSystem = true, forceRefres
   const ffmpegPath = ffmpegRes?.path ?? null;
   const ffprobePath = ffprobeRes?.path ?? null;
   const sevenZipPath = sevenZipRes?.path ?? null;
+  const tarPath = tarRes?.path ?? null;
   const sofficePath = sofficeRes?.path ?? null;
 
   const [ffmpegVer, ffprobeVer, sevenZipVer, tarVer, sofficeVer] = await Promise.all([
@@ -188,14 +189,14 @@ export async function probeTools(binDir: string, allowSystem = true, forceRefres
       name: "GNU tar & gzip",
       description: "Handles TAR and GZ (.tar.gz) archive extraction and creation.",
       category: "archives",
-      available: Boolean(tarPath && gzipPath),
+      available: Boolean(tarPath),
       required: false,
-      installable: false,
+      installable: true,
       downloadUrl: null,
-      source: tarPath && gzipPath ? "system" : "missing",
+      source: tarRes?.source ?? "missing",
       version: tarVer,
       path: tarPath,
-      note: null,
+      note: tarPath ? null : "Click Install to provision tar into DarkConverter.",
     },
     {
       id: "libreoffice",
@@ -205,7 +206,7 @@ export async function probeTools(binDir: string, allowSystem = true, forceRefres
       available: Boolean(sofficePath),
       required: false,
       installable: true,
-      downloadUrl: null,
+      downloadUrl: "https://www.libreoffice.org/download/download-libreoffice/",
       source: sofficeRes?.source ?? "missing",
       version: sofficeVer,
       path: sofficePath,
@@ -272,6 +273,13 @@ export function buildFormatSupport(tools: EngineToolStatus[]): FormatSupport[] {
       canWrite: true,
       requiresDependency: null,
     })),
+    {
+      format: "pptx",
+      category: "documents" as const,
+      canRead: true,
+      canWrite: false,
+      requiresDependency: null,
+    },
     {
       format: "doc",
       category: "documents",

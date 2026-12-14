@@ -263,6 +263,48 @@ function markdownToPlainText(md: string): string {
     .trim();
 }
 
+function decodeXmlEntities(str: string): string {
+  return str
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, "\"")
+    .replace(/&apos;/g, "'");
+}
+
+async function extractPptxText(inputPath: string): Promise<string> {
+  const raw = await fs.readFile(inputPath);
+  const zip = await JSZip.loadAsync(raw);
+  const slideFiles = Object.keys(zip.files)
+    .filter((name) => /^ppt\/slides\/slide\d+\.xml$/i.test(name))
+    .sort((a, b) => {
+      const na = Number(/slide(\d+)\.xml/i.exec(a)?.[1] ?? 0);
+      const nb = Number(/slide(\d+)\.xml/i.exec(b)?.[1] ?? 0);
+      return na - nb;
+    });
+
+  if (slideFiles.length === 0) {
+    throw new Error("Invalid PPTX: no slides found");
+  }
+
+  const slides: string[] = [];
+  for (let i = 0; i < slideFiles.length; i++) {
+    const xml = await zip.file(slideFiles[i])?.async("string");
+    if (!xml) continue;
+    const paragraphs = [...xml.matchAll(/<a:p\b[^>]*>([\s\S]*?)<\/a:p>/g)]
+      .map((m) =>
+        [...m[1].matchAll(/<a:t\b[^>]*>([\s\S]*?)<\/a:t>/g)]
+          .map((t) => decodeXmlEntities(t[1]))
+          .join(""),
+      )
+      .filter((line) => line.trim().length > 0);
+    if (paragraphs.length > 0) {
+      slides.push(`## Slide ${i + 1}\n\n${paragraphs.join("\n")}`);
+    }
+  }
+  return slides.join("\n\n");
+}
+
 async function extractText(inputPath: string, sourceFormat: string): Promise<string> {
   switch (sourceFormat) {
     case "txt":
@@ -279,6 +321,8 @@ async function extractText(inputPath: string, sourceFormat: string): Promise<str
     }
     case "odt":
       return extractTextFromOdt(inputPath);
+    case "pptx":
+      return extractPptxText(inputPath);
     case "pdf": {
       const buf = await fs.readFile(inputPath);
       const { PDFParse } = await import("pdf-parse");
@@ -320,6 +364,13 @@ export async function convertDocument(ctx: ConvertContext): Promise<void> {
   ctx.onProgress(0.2, `Reading ${ctx.sourceFormat.toUpperCase()}`);
 
   if (ctx.sourceFormat === "doc" || ctx.targetFormat === "doc") {
+    ctx.onProgress(0.45, "Converting via LibreOffice");
+    await convertViaLibreOffice(ctx);
+    ctx.onProgress(1, "Done");
+    return;
+  }
+
+  if (ctx.sourceFormat === "pptx" && ctx.targetFormat === "pdf" && ctx.libreofficeBin) {
     ctx.onProgress(0.45, "Converting via LibreOffice");
     await convertViaLibreOffice(ctx);
     ctx.onProgress(1, "Done");

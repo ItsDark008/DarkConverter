@@ -7,7 +7,7 @@ import type { InstallProgress } from "../../src/types/api.ts";
 
 const execFileAsync = promisify(execFile);
 
-export function managedBinPath(binDir: string, name: "ffmpeg" | "ffprobe" | "7z" | "libreoffice"): string {
+export function managedBinPath(binDir: string, name: "ffmpeg" | "ffprobe" | "7z" | "tar" | "libreoffice"): string {
   if (name === "libreoffice") {
     return path.join(binDir, os.platform() === "win32" ? "libreoffice\\program\\soffice.exe" : "libreoffice.AppImage");
   }
@@ -15,7 +15,7 @@ export function managedBinPath(binDir: string, name: "ffmpeg" | "ffprobe" | "7z"
   return path.join(binDir, `${name}${ext}`);
 }
 
-export async function findManagedBinary(binDir: string, name: "ffmpeg" | "ffprobe" | "7z" | "libreoffice"): Promise<string | null> {
+export async function findManagedBinary(binDir: string, name: "ffmpeg" | "ffprobe" | "7z" | "tar" | "libreoffice"): Promise<string | null> {
   const p = managedBinPath(binDir, name);
   try {
     await fs.access(p);
@@ -228,20 +228,60 @@ export async function installManaged7z(binDir: string, onProgress: (p: InstallPr
 }
 
 /**
- * Downloads and installs portable LibreOffice (official Linux AppImage) into DarkConverter's managed bin folder.
+ * Resolves the latest Windows x64 LibreOffice MSI download URL from download.documentfoundation.org.
+ */
+async function resolveLatestLibreOfficeWinMsiUrl(): Promise<string> {
+  const baseUrl = "https://download.documentfoundation.org/libreoffice/stable/";
+  const indexRes = await fetch(baseUrl, { redirect: "follow" });
+  if (!indexRes.ok) {
+    throw new Error(`Failed to resolve LibreOffice versions (HTTP ${indexRes.status}).`);
+  }
+  const indexHtml = await indexRes.text();
+  const versions = [...indexHtml.matchAll(/href="(\d+\.\d+\.\d+)\/"/g)].map((m) => m[1]);
+  if (versions.length === 0) {
+    throw new Error("Could not find any LibreOffice stable version.");
+  }
+  versions.sort((a, b) => {
+    const pa = a.split(".").map(Number);
+    const pb = b.split(".").map(Number);
+    for (let i = 0; i < 3; i++) {
+      if ((pb[i] ?? 0) !== (pa[i] ?? 0)) return (pb[i] ?? 0) - (pa[i] ?? 0);
+    }
+    return 0;
+  });
+  const latest = versions[0];
+  const dirUrl = `${baseUrl}${latest}/win/x86_64/`;
+  const dirRes = await fetch(dirUrl, { redirect: "follow" });
+  if (!dirRes.ok) {
+    throw new Error(`Failed to list LibreOffice ${latest} Windows installers (HTTP ${dirRes.status}).`);
+  }
+  const dirHtml = await dirRes.text();
+  const msiMatch = /href="(LibreOffice_[^"]+_Win_x86-64\.msi)"/i.exec(dirHtml);
+  if (!msiMatch) {
+    throw new Error(`Could not find Windows x64 MSI for LibreOffice ${latest}.`);
+  }
+  return `${dirUrl}${msiMatch[1]}`;
+}
+
+/**
+ * Downloads and installs portable LibreOffice into DarkConverter's managed bin folder.
+ * Supports Linux x64 (AppImage) and Windows x64 (official MSI administrative extract).
  */
 export async function installManagedLibreOffice(binDir: string, onProgress: (p: InstallProgress) => void): Promise<void> {
   const toolId = "libreoffice";
   const platform = os.platform();
   const arch = os.arch();
-  if (platform !== "linux" || arch !== "x64") {
-    throw new Error(`Automatic LibreOffice portable install is currently supported on Linux x64 (detected ${platform}/${arch}).`);
+  if ((platform !== "linux" && platform !== "win32") || arch !== "x64") {
+    throw new Error(`Automatic LibreOffice portable install is currently supported on Linux x64 and Windows x64 (detected ${platform}/${arch}).`);
   }
 
   const workDir = await fs.mkdtemp(path.join(os.tmpdir(), "darkconverter-lo-"));
   try {
     onProgress({ toolId, stage: "resolving", downloaded: 0, total: null });
-    const url = "https://appimages.libreitalia.org/LibreOffice-fresh.basic-x86_64.AppImage";
+    const url =
+      platform === "win32"
+        ? await resolveLatestLibreOfficeWinMsiUrl()
+        : "https://appimages.libreitalia.org/LibreOffice-fresh.basic-x86_64.AppImage";
     const response = await fetch(url, { redirect: "follow" });
     if (!response.ok || !response.body) {
       throw new Error(`Download failed (HTTP ${response.status}).`);
@@ -249,7 +289,7 @@ export async function installManagedLibreOffice(binDir: string, onProgress: (p: 
 
     const totalHeader = response.headers.get("content-length");
     const total = totalHeader ? Number(totalHeader) : null;
-    const tmpPath = path.join(workDir, "libreoffice.AppImage");
+    const tmpPath = path.join(workDir, platform === "win32" ? "libreoffice.msi" : "libreoffice.AppImage");
     const handle = await fs.open(tmpPath, "w");
 
     let downloaded = 0;
@@ -276,14 +316,25 @@ export async function installManagedLibreOffice(binDir: string, onProgress: (p: 
 
     await fs.mkdir(binDir, { recursive: true });
     const dst = managedBinPath(binDir, "libreoffice");
-    await fs.copyFile(tmpPath, dst);
-    await fs.chmod(dst, 0o755);
 
-    onProgress({ toolId, stage: "validating", downloaded, total });
-    try {
-      await execFileAsync(dst, ["--version"], { timeout: 15_000 });
-    } catch {
-      await execFileAsync(dst, ["--appimage-extract-and-run", "--version"], { timeout: 30_000 });
+    if (platform === "win32") {
+      onProgress({ toolId, stage: "extracting", downloaded, total });
+      const targetDir = path.join(binDir, "libreoffice");
+      await fs.rm(targetDir, { recursive: true, force: true }).catch(() => undefined);
+      await fs.mkdir(targetDir, { recursive: true });
+      await execFileAsync("msiexec", ["/a", tmpPath, "/qn", `TARGETDIR=${targetDir}`], { timeout: 180_000 });
+      onProgress({ toolId, stage: "validating", downloaded, total });
+      await execFileAsync(dst, ["--version"], { timeout: 30_000 });
+    } else {
+      await fs.copyFile(tmpPath, dst);
+      await fs.chmod(dst, 0o755);
+
+      onProgress({ toolId, stage: "validating", downloaded, total });
+      try {
+        await execFileAsync(dst, ["--version"], { timeout: 15_000 });
+      } catch {
+        await execFileAsync(dst, ["--appimage-extract-and-run", "--version"], { timeout: 30_000 });
+      }
     }
 
     onProgress({ toolId, stage: "done", downloaded, total });
@@ -293,5 +344,50 @@ export async function installManagedLibreOffice(binDir: string, onProgress: (p: 
     throw err;
   } finally {
     await fs.rm(workDir, { recursive: true, force: true }).catch(() => undefined);
+  }
+}
+
+/**
+ * Installs a managed `tar` binary into DarkConverter's managed bin folder.
+ */
+export async function installManagedTar(binDir: string, onProgress: (p: InstallProgress) => void): Promise<void> {
+  const toolId = "tar";
+  try {
+    onProgress({ toolId, stage: "resolving", downloaded: 0, total: null });
+    await fs.mkdir(binDir, { recursive: true });
+    const dst = managedBinPath(binDir, "tar");
+    const candidates =
+      os.platform() === "win32"
+        ? [path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe")]
+        : ["/bin/tar", "/usr/bin/tar", "/usr/local/bin/tar"];
+
+    let src: string | null = null;
+    for (const c of candidates) {
+      try {
+        await fs.access(c);
+        src = c;
+        break;
+      } catch {
+        // continue
+      }
+    }
+
+    if (!src) {
+      throw new Error("Could not locate a system tar binary to provision into DarkConverter.");
+    }
+
+    onProgress({ toolId, stage: "downloading", downloaded: 0, total: null });
+    await fs.copyFile(src, dst);
+    if (os.platform() !== "win32") {
+      await fs.chmod(dst, 0o755);
+    }
+
+    onProgress({ toolId, stage: "validating", downloaded: 0, total: null });
+    await execFileAsync(dst, ["--version"], { timeout: 10_000 });
+    onProgress({ toolId, stage: "done", downloaded: 0, total: null });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    onProgress({ toolId, stage: "failed", downloaded: 0, total: null, error: msg });
+    throw err;
   }
 }

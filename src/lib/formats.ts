@@ -42,8 +42,8 @@ export const CATEGORIES: CategoryMeta[] = [
     label: "Document Converter",
     shortLabel: "Documents",
     description: "Convert documents between PDF, DOCX, Markdown, HTML, TXT, RTF, ODT and DOC.",
-    formats: ["pdf", "docx", "md", "html", "txt", "rtf", "odt", "doc"],
-    accept: ".pdf,.docx,.doc,.md,.markdown,.html,.htm,.txt,.rtf,.odt",
+    formats: ["pdf", "docx", "pptx", "md", "html", "txt", "rtf", "odt", "doc"],
+    accept: ".pdf,.docx,.doc,.pptx,.md,.markdown,.html,.htm,.txt,.rtf,.odt",
   },
   {
     id: "data",
@@ -153,6 +153,7 @@ const FORMAT_HINTS_EN: Record<string, string> = {
   // Documents
   pdf: "Fixed-layout document · looks identical on every device",
   docx: "Editable Microsoft Word / LibreOffice document",
+  pptx: "PowerPoint presentation (extracts slides to PDF, DOCX, MD, HTML, TXT, RTF, ODT)",
   md: "Markdown plain text · clean headings & lists for docs and GitHub",
   html: "Web page document · opens in any browser with clean typography",
   doc: "Legacy Word 97–2003 binary format · requires LibreOffice",
@@ -198,6 +199,7 @@ const FORMAT_HINTS_IT: Record<string, string> = {
   // Documents
   pdf: "Impaginazione fissa · identico su qualsiasi dispositivo",
   docx: "Documento modificabile per Word e LibreOffice",
+  pptx: "Presentazione PowerPoint (converte le slide in PDF, DOCX, MD, HTML, TXT, RTF, ODT)",
   md: "Testo Markdown · pulito per documentazione, appunti e GitHub",
   html: "Pagina web HTML · si apre in qualsiasi browser con stile pulito",
   doc: "Vecchio formato Word 97–2003 · richiede LibreOffice",
