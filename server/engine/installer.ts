@@ -319,10 +319,39 @@ export async function installManagedLibreOffice(binDir: string, onProgress: (p: 
 
     if (platform === "win32") {
       onProgress({ toolId, stage: "extracting", downloaded, total });
+      const extractDir = path.join(workDir, "extracted");
+      await fs.mkdir(extractDir, { recursive: true });
+      await execFileAsync("msiexec", ["/a", tmpPath, "/qn", `TARGETDIR=${extractDir}`], { timeout: 180_000 });
+
+      // Locate soffice.exe (MSI administrative installs often extract into PFiles64/LibreOffice/program/soffice.exe)
+      const findSoffice = async (dir: string, depth = 0): Promise<string | null> => {
+        if (depth > 5) return null;
+        const entries = await fs.readdir(dir, { withFileTypes: true });
+        for (const entry of entries) {
+          const full = path.join(dir, entry.name);
+          if (entry.isFile() && entry.name.toLowerCase() === "soffice.exe") return full;
+          if (entry.isDirectory()) {
+            const hit = await findSoffice(full, depth + 1);
+            if (hit) return hit;
+          }
+        }
+        return null;
+      };
+
+      const sofficeFound = await findSoffice(extractDir);
+      if (!sofficeFound) {
+        throw new Error("LibreOffice extraction succeeded but soffice.exe was not found.");
+      }
+
+      const loRoot = path.dirname(path.dirname(sofficeFound));
       const targetDir = path.join(binDir, "libreoffice");
       await fs.rm(targetDir, { recursive: true, force: true }).catch(() => undefined);
-      await fs.mkdir(targetDir, { recursive: true });
-      await execFileAsync("msiexec", ["/a", tmpPath, "/qn", `TARGETDIR=${targetDir}`], { timeout: 180_000 });
+      try {
+        await fs.rename(loRoot, targetDir);
+      } catch {
+        await fs.cp(loRoot, targetDir, { recursive: true });
+      }
+
       onProgress({ toolId, stage: "validating", downloaded, total });
       await execFileAsync(dst, ["--version"], { timeout: 30_000 });
     } else {

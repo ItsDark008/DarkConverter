@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import pkg from "../../package.json";
 import { isTauriRuntime } from "@/lib/utils";
 import type {
   AppError,
@@ -186,7 +187,7 @@ export const api = {
     if (!isTauriRuntime()) {
       return {
         available: false,
-        currentVersion: "1.0.0",
+        currentVersion: pkg.version,
         version: null,
         notes: null,
         date: null,

@@ -1,9 +1,11 @@
 import { spawn } from "node:child_process";
 import crypto from "node:crypto";
 import { EventEmitter } from "node:events";
+import { readFileSync } from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import pkg from "../../package.json" with { type: "json" };
 import type {
   AppInfo,
   ConversionCategory,
@@ -109,6 +111,21 @@ async function resolveUniqueOutputPath(dir: string, baseName: string, ext: strin
   return { outputName: fallbackName, outputPath: path.join(dir, fallbackName) };
 }
 
+declare const __BUNDLED_CHANGELOG__: string | undefined;
+
+function loadChangelog(): string {
+  if (typeof __BUNDLED_CHANGELOG__ === "string" && __BUNDLED_CHANGELOG__.length > 0) {
+    return __BUNDLED_CHANGELOG__;
+  }
+  try {
+    return readFileSync(path.resolve(process.cwd(), "CHANGELOG.md"), "utf8");
+  } catch {
+    return `## ${pkg.version}\n- See GitHub Releases for full changelog.`;
+  }
+}
+
+const APP_CHANGELOG = loadChangelog();
+
 export class ConversionManager extends EventEmitter {
   readonly dataDir: string;
   readonly binDir: string;
@@ -173,23 +190,14 @@ export class ConversionManager extends EventEmitter {
   getInfo(): AppInfo {
     return {
       name: "DarkConverter",
-      version: "1.0.0",
+      version: pkg.version,
       tauriVersion: "2.13",
       repository: process.env.DARKCONVERTER_REPOSITORY ?? "ItsDark008/DarkConverter",
       runtime: "tauri",
       os: os.platform(),
       arch: os.arch(),
       nodeVersion: process.version,
-      changelog: [
-        "## 1.0.0",
-        "### Added",
-        "- Local image conversion for PNG, JPG, JPEG, WEBP, AVIF, GIF, SVG and ICO with quality, resize and metadata controls.",
-        "- Local video and audio transcoding via FFmpeg and FFprobe with live progress and cancellation.",
-        "- Local document conversion across PDF, DOCX, TXT, RTF and ODT (plus optional LibreOffice support for legacy DOC).",
-        "- Local structured data conversion across JSON, XML, CSV, YAML and TOML.",
-        "- Local archive repacking across ZIP, TAR, GZ and 7Z with compression levels and path-traversal protection.",
-        "- Desktop output folder workflow with Open file and Show in folder actions, virtualized conversion history, and OLED/Dark themes.",
-      ].join("\n"),
+      changelog: APP_CHANGELOG,
     };
   }
 

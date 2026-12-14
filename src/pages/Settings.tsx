@@ -629,8 +629,8 @@ function Engine({ s, set }: { s: Settings; set: (p: Partial<Settings>) => Promis
       <Group title={t("Sources")}>
         <div className="px-5 py-4 text-xs leading-relaxed text-fg-2">
           {it
-            ? "FFmpeg, FFprobe, 7-Zip e LibreOffice (AppImage) vengono scaricati automaticamente dentro la cartella dati di DarkConverter su tua richiesta. Sharp, Document Engine e Data Engine sono già integrati nell'app."
-            : "FFmpeg, FFprobe, 7-Zip and LibreOffice (AppImage) are downloaded automatically into DarkConverter's own data folder on request. Sharp, Document Engine and Data Engine are already bundled inside the app."}
+            ? "FFmpeg, FFprobe, 7-Zip, tar e LibreOffice vengono scaricati/installati automaticamente dentro la cartella dati di DarkConverter su tua richiesta. Sharp, Document Engine e Data Engine sono già integrati nell'app."
+            : "FFmpeg, FFprobe, 7-Zip, tar and LibreOffice are downloaded/installed automatically into DarkConverter's own data folder on request. Sharp, Document Engine and Data Engine are already bundled inside the app."}
         </div>
         <ToggleSetting
           label={t("Use tools installed on this system")}
@@ -691,7 +691,7 @@ function Updates({ s, set }: { s: Settings; set: (p: Partial<Settings>) => Promi
     <>
       <Group title={t("Application")}>
         <Row label={t("Current version")}>
-          <span className="tabular font-mono text-[13px]">{info?.version}</span>
+          <span className="tabular font-mono text-[13px]">{update?.currentVersion ?? info?.version}</span>
         </Row>
         <Row
           label={t("Automatic updates")}

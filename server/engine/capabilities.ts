@@ -144,7 +144,7 @@ export async function probeTools(binDir: string, allowSystem = true, forceRefres
     {
       id: "documents",
       name: "Document Engine",
-      description: "Local PDF, DOCX, TXT, RTF and ODT conversion powered by pdf-lib, docx, mammoth and pdf-parse.",
+      description: "Local PDF, DOCX, PPTX, TXT, RTF and ODT conversion powered by pdf-lib, docx, mammoth, jszip and pdf-parse.",
       category: "documents",
       available: true,
       required: true,
@@ -200,7 +200,7 @@ export async function probeTools(binDir: string, allowSystem = true, forceRefres
     {
       id: "libreoffice",
       name: "LibreOffice (soffice)",
-      description: "Optional backend for legacy binary Microsoft Word (.doc) documents.",
+      description: "Optional backend for legacy binary Microsoft Word (.doc) documents and high-fidelity PPTX to PDF rendering.",
       category: "documents",
       available: Boolean(sofficePath),
       required: false,

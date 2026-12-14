@@ -122,6 +122,9 @@ rmSync(bundleDir, { recursive: true, force: true });
 mkdirSync(bundleDir, { recursive: true });
 
 console.log("Bundling conversion server...");
+const bundledChangelog = existsSync(path.join(rootDir, "CHANGELOG.md"))
+  ? readFileSync(path.join(rootDir, "CHANGELOG.md"), "utf8")
+  : "";
 await esbuild({
   entryPoints: [path.join(rootDir, "server", "standalone.ts")],
   outfile: path.join(bundleDir, "server.cjs"),
@@ -130,6 +133,9 @@ await esbuild({
   format: "cjs",
   target: "node22",
   external: ["sharp", "pdf-parse"],
+  define: {
+    __BUNDLED_CHANGELOG__: JSON.stringify(bundledChangelog),
+  },
   sourcemap: false,
   minify: false,
 });

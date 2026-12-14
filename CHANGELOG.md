@@ -6,6 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-14
+
+### Fixed
+- **Dynamic App Version & Changelog**: Read the app version dynamically from `package.json` and changelog from `CHANGELOG.md` (including in the bundled sidecar) instead of hardcoded values.
+- **Windows LibreOffice MSI Layout**: Normalized `msiexec /a` extraction paths by locating `soffice.exe` recursively before installing into `binDir/libreoffice`.
+- **UI Copy**: Updated Engine Sources and Document Engine descriptions to reflect `PPTX`, `tar`, and cross-platform LibreOffice support.
+
+## [1.0.1] - 2026-12-14
+
+### Added
+- **PPTX Converter**: Added PowerPoint (`.pptx`) input support converting slides to PDF, DOCX, Markdown, HTML, TXT, RTF, and ODT (using LibreOffice for high-fidelity `PPTX → PDF` when available, with built-in fallback).
+- **Auto-Installable `tar`**: Made `tar` auto-installable directly from **Settings → Engine** alongside FFmpeg, FFprobe, 7-Zip, and LibreOffice.
+
+### Fixed
+- **Windows LibreOffice Installer**: Fixed automatic LibreOffice download and portable installation on Windows x64 via official MSI administrative extraction (`msiexec /a`).
+
 ## [1.0.0] - 2026-12-13
 
 ### Added

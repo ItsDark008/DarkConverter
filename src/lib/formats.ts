@@ -41,7 +41,7 @@ export const CATEGORIES: CategoryMeta[] = [
     id: "documents",
     label: "Document Converter",
     shortLabel: "Documents",
-    description: "Convert documents between PDF, DOCX, Markdown, HTML, TXT, RTF, ODT and DOC.",
+    description: "Convert documents between PDF, DOCX, PPTX, Markdown, HTML, TXT, RTF, ODT and DOC.",
     formats: ["pdf", "docx", "pptx", "md", "html", "txt", "rtf", "odt", "doc"],
     accept: ".pdf,.docx,.doc,.pptx,.md,.markdown,.html,.htm,.txt,.rtf,.odt",
   },
