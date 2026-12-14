@@ -63,21 +63,25 @@ async function extractArchive(inputPath: string, sourceFormat: string, extractDi
       break;
     }
     case "tar":
-      await execFileAsync("tar", ["-xf", inputPath, "-C", extractDir], { timeout: 120_000 });
+      await execFileAsync("tar", ["-xf", inputPath, "-C", extractDir], { timeout: 120_000, windowsHide: true });
       break;
     case "gz":
       try {
-        await execFileAsync("tar", ["-xzf", inputPath, "-C", extractDir], { timeout: 120_000 });
+        await execFileAsync("tar", ["-xzf", inputPath, "-C", extractDir], { timeout: 120_000, windowsHide: true });
       } catch {
         // Fallback: single gzipped file (not a tar.gz)
         const base = path.basename(inputPath).replace(/\.gz$/i, "") || "extracted";
         const out = safeResolve(extractDir, base);
-        const { stdout } = await execFileAsync("gzip", ["-dc", inputPath], { encoding: "buffer", maxBuffer: 256 * 1024 * 1024 });
+        const { stdout } = await execFileAsync("gzip", ["-dc", inputPath], {
+          encoding: "buffer",
+          maxBuffer: 256 * 1024 * 1024,
+          windowsHide: true,
+        });
         await fs.writeFile(out, stdout);
       }
       break;
     case "7z":
-      await execFileAsync(sevenZipBin, ["x", "-y", `-o${extractDir}`, inputPath], { timeout: 120_000 });
+      await execFileAsync(sevenZipBin, ["x", "-y", `-o${extractDir}`, inputPath], { timeout: 120_000, windowsHide: true });
       break;
     default:
       throw new Error(`Unsupported source archive format: ${sourceFormat}`);
@@ -107,16 +111,21 @@ async function packArchive(extractDir: string, targetFormat: string, outputPath:
       break;
     }
     case "tar":
-      await execFileAsync("tar", ["-cf", outputPath, "-C", extractDir, "."], { timeout: 120_000 });
+      await execFileAsync("tar", ["-cf", outputPath, "-C", extractDir, "."], { timeout: 120_000, windowsHide: true });
       break;
     case "gz":
       await execFileAsync("tar", ["-czf", outputPath, "-C", extractDir, "."], {
         timeout: 120_000,
         env: { ...process.env, GZIP: `-${Math.max(1, num)}` },
+        windowsHide: true,
       });
       break;
     case "7z":
-      await execFileAsync(sevenZipBin, ["a", "-y", `-mx=${num}`, outputPath, "."], { cwd: extractDir, timeout: 120_000 });
+      await execFileAsync(sevenZipBin, ["a", "-y", `-mx=${num}`, outputPath, "."], {
+        cwd: extractDir,
+        timeout: 120_000,
+        windowsHide: true,
+      });
       break;
     default:
       throw new Error(`Unsupported target archive format: ${targetFormat}`);

@@ -1,6 +1,6 @@
 [package]
 name = "darkconverter"
-version = "1.0.2"
+version = "1.0.3"
 description = "Any file. Local speed. A privacy-focused desktop file converter."
 authors = ["ItsDark008"]
 license = "MIT"

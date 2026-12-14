@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-14
+
+### Fixed
+- **Windows LibreOffice Startup Popup**: Use `soffice.com` instead of `soffice.exe` on Windows so version probing and headless conversions no longer open a terminal prompting "Press Enter to continue...".
+- **Hidden Child Processes on Windows**: Added `windowsHide: true` to all engine CLI invocations (`soffice`, `ffmpeg`, `ffprobe`, `7z`, `tar`, `gzip`, `msiexec`, `where`) and `--nologo --nofirststartwizard` to LibreOffice conversions.
+
 ## [1.0.2] - 2026-12-14
 
 ### Fixed

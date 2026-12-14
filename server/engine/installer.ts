@@ -9,20 +9,32 @@ const execFileAsync = promisify(execFile);
 
 export function managedBinPath(binDir: string, name: "ffmpeg" | "ffprobe" | "7z" | "tar" | "libreoffice"): string {
   if (name === "libreoffice") {
-    return path.join(binDir, os.platform() === "win32" ? "libreoffice\\program\\soffice.exe" : "libreoffice.AppImage");
+    return os.platform() === "win32"
+      ? path.join(binDir, "libreoffice", "program", "soffice.com")
+      : path.join(binDir, "libreoffice.AppImage");
   }
   const ext = os.platform() === "win32" ? ".exe" : "";
   return path.join(binDir, `${name}${ext}`);
 }
 
 export async function findManagedBinary(binDir: string, name: "ffmpeg" | "ffprobe" | "7z" | "tar" | "libreoffice"): Promise<string | null> {
-  const p = managedBinPath(binDir, name);
-  try {
-    await fs.access(p);
-    return p;
-  } catch {
-    return null;
+  const candidates =
+    name === "libreoffice" && os.platform() === "win32"
+      ? [
+          path.join(binDir, "libreoffice", "program", "soffice.com"),
+          path.join(binDir, "libreoffice", "program", "soffice.exe"),
+        ]
+      : [managedBinPath(binDir, name)];
+
+  for (const p of candidates) {
+    try {
+      await fs.access(p);
+      return p;
+    } catch {
+      // try next candidate
+    }
   }
+  return null;
 }
 
 function ffmpegDownloadUrl(): { url: string; archiveType: "tar.xz" | "zip" } {
@@ -112,11 +124,11 @@ export async function installManagedFfmpeg(
     const extractDir = path.join(workDir, "extracted");
     await fs.mkdir(extractDir, { recursive: true });
     if (archiveType === "tar.xz") {
-      await execFileAsync("tar", ["-xJf", archivePath, "-C", extractDir], { timeout: 120_000 });
+      await execFileAsync("tar", ["-xJf", archivePath, "-C", extractDir], { timeout: 120_000, windowsHide: true });
     } else if (os.platform() === "win32") {
-      await execFileAsync("tar", ["-xf", archivePath, "-C", extractDir], { timeout: 120_000 });
+      await execFileAsync("tar", ["-xf", archivePath, "-C", extractDir], { timeout: 120_000, windowsHide: true });
     } else {
-      await execFileAsync("7z", ["x", "-y", `-o${extractDir}`, archivePath], { timeout: 120_000 });
+      await execFileAsync("7z", ["x", "-y", `-o${extractDir}`, archivePath], { timeout: 120_000, windowsHide: true });
     }
 
     const ext = os.platform() === "win32" ? ".exe" : "";
@@ -137,8 +149,8 @@ export async function installManagedFfmpeg(
     }
 
     onProgress({ toolId, stage: "validating", downloaded, total });
-    await execFileAsync(ffmpegDst, ["-version"], { timeout: 5000 });
-    await execFileAsync(ffprobeDst, ["-version"], { timeout: 5000 });
+    await execFileAsync(ffmpegDst, ["-version"], { timeout: 5000, windowsHide: true });
+    await execFileAsync(ffprobeDst, ["-version"], { timeout: 5000, windowsHide: true });
 
     onProgress({ toolId, stage: "done", downloaded, total });
   } catch (err) {
@@ -208,7 +220,7 @@ export async function installManaged7z(binDir: string, onProgress: (p: InstallPr
       onProgress({ toolId, stage: "extracting", downloaded, total });
       const extractDir = path.join(workDir, "extracted");
       await fs.mkdir(extractDir, { recursive: true });
-      await execFileAsync("tar", ["-xJf", dlPath, "-C", extractDir], { timeout: 60_000 });
+      await execFileAsync("tar", ["-xJf", dlPath, "-C", extractDir], { timeout: 60_000, windowsHide: true });
       const src = await findFileRecursive(extractDir, "7zz");
       if (!src) throw new Error("Downloaded 7-Zip archive did not contain 7zz binary.");
       await fs.copyFile(src, dst);
@@ -216,7 +228,7 @@ export async function installManaged7z(binDir: string, onProgress: (p: InstallPr
     }
 
     onProgress({ toolId, stage: "validating", downloaded, total });
-    await execFileAsync(dst, ["--help"], { timeout: 5000 });
+    await execFileAsync(dst, ["--help"], { timeout: 5000, windowsHide: true });
     onProgress({ toolId, stage: "done", downloaded, total });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -321,15 +333,16 @@ export async function installManagedLibreOffice(binDir: string, onProgress: (p: 
       onProgress({ toolId, stage: "extracting", downloaded, total });
       const extractDir = path.join(workDir, "extracted");
       await fs.mkdir(extractDir, { recursive: true });
-      await execFileAsync("msiexec", ["/a", tmpPath, "/qn", `TARGETDIR=${extractDir}`], { timeout: 180_000 });
+      await execFileAsync("msiexec", ["/a", tmpPath, "/qn", `TARGETDIR=${extractDir}`], { timeout: 180_000, windowsHide: true });
 
-      // Locate soffice.exe (MSI administrative installs often extract into PFiles64/LibreOffice/program/soffice.exe)
+      // Locate soffice.com / soffice.exe (MSI administrative installs often extract into PFiles64/LibreOffice/program/)
       const findSoffice = async (dir: string, depth = 0): Promise<string | null> => {
         if (depth > 5) return null;
         const entries = await fs.readdir(dir, { withFileTypes: true });
         for (const entry of entries) {
           const full = path.join(dir, entry.name);
-          if (entry.isFile() && entry.name.toLowerCase() === "soffice.exe") return full;
+          const lower = entry.name.toLowerCase();
+          if (entry.isFile() && (lower === "soffice.com" || lower === "soffice.exe")) return full;
           if (entry.isDirectory()) {
             const hit = await findSoffice(full, depth + 1);
             if (hit) return hit;
@@ -340,7 +353,7 @@ export async function installManagedLibreOffice(binDir: string, onProgress: (p: 
 
       const sofficeFound = await findSoffice(extractDir);
       if (!sofficeFound) {
-        throw new Error("LibreOffice extraction succeeded but soffice.exe was not found.");
+        throw new Error("LibreOffice extraction succeeded but soffice binary was not found.");
       }
 
       const loRoot = path.dirname(path.dirname(sofficeFound));
@@ -353,7 +366,14 @@ export async function installManagedLibreOffice(binDir: string, onProgress: (p: 
       }
 
       onProgress({ toolId, stage: "validating", downloaded, total });
-      await execFileAsync(dst, ["--version"], { timeout: 30_000 });
+      const validateBin = await findManagedBinary(binDir, "libreoffice");
+      if (!validateBin) {
+        throw new Error("LibreOffice binary missing after extraction.");
+      }
+      // Only run --version on soffice.com; soffice.exe spawns a console asking "Press Enter to continue"
+      if (validateBin.toLowerCase().endsWith("soffice.com")) {
+        await execFileAsync(validateBin, ["--version"], { timeout: 30_000, windowsHide: true });
+      }
     } else {
       await fs.copyFile(tmpPath, dst);
       await fs.chmod(dst, 0o755);
@@ -412,7 +432,7 @@ export async function installManagedTar(binDir: string, onProgress: (p: InstallP
     }
 
     onProgress({ toolId, stage: "validating", downloaded: 0, total: null });
-    await execFileAsync(dst, ["--version"], { timeout: 10_000 });
+    await execFileAsync(dst, ["--version"], { timeout: 10_000, windowsHide: true });
     onProgress({ toolId, stage: "done", downloaded: 0, total: null });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);

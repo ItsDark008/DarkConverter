@@ -342,12 +342,12 @@ async function extractText(inputPath: string, sourceFormat: string): Promise<str
 async function convertViaLibreOffice(ctx: ConvertContext): Promise<void> {
   const outDir = path.dirname(ctx.outputPath);
   const bin = ctx.libreofficeBin ?? "soffice";
-  const args = ["--headless", "--convert-to", ctx.targetFormat, "--outdir", outDir, ctx.inputPath];
+  const args = ["--headless", "--nologo", "--nofirststartwizard", "--convert-to", ctx.targetFormat, "--outdir", outDir, ctx.inputPath];
   try {
-    await execFileAsync(bin, args, { timeout: 60_000 });
+    await execFileAsync(bin, args, { timeout: 60_000, windowsHide: true });
   } catch (err) {
     if (bin.endsWith(".AppImage")) {
-      await execFileAsync(bin, ["--appimage-extract-and-run", ...args], { timeout: 90_000 });
+      await execFileAsync(bin, ["--appimage-extract-and-run", ...args], { timeout: 90_000, windowsHide: true });
     } else {
       throw err;
     }

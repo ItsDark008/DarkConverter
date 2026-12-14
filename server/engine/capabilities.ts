@@ -11,7 +11,7 @@ const execFileAsync = promisify(execFile);
 async function which(bin: string): Promise<string | null> {
   try {
     const cmd = process.platform === "win32" ? "where" : "which";
-    const { stdout } = await execFileAsync(cmd, [bin], { timeout: 3000 });
+    const { stdout } = await execFileAsync(cmd, [bin], { timeout: 3000, windowsHide: true });
     const found = stdout.trim().split(/\r?\n/)[0]?.trim();
     return found || null;
   } catch {
@@ -19,9 +19,26 @@ async function which(bin: string): Promise<string | null> {
   }
 }
 
+async function preferSofficeCom(binPath: string): Promise<string> {
+  if (process.platform === "win32" && binPath.toLowerCase().endsWith("soffice.exe")) {
+    const comPath = `${binPath.slice(0, -4)}.com`;
+    try {
+      await fs.access(comPath);
+      return comPath;
+    } catch {
+      return binPath;
+    }
+  }
+  return binPath;
+}
+
 async function readVersion(binPath: string, args: string[], matcher?: (out: string) => string): Promise<string | null> {
+  // On Windows, soffice.exe --version calls AllocConsole() and blocks on "Press Enter to continue..."
+  if (process.platform === "win32" && binPath.toLowerCase().endsWith("soffice.exe")) {
+    return null;
+  }
   try {
-    const { stdout, stderr } = await execFileAsync(binPath, args, { timeout: 4000 });
+    const { stdout, stderr } = await execFileAsync(binPath, args, { timeout: 4000, windowsHide: true });
     const combined = `${stdout}\n${stderr}`.trim();
     const first = combined.split("\n").find((l) => l.trim().length > 0)?.trim() ?? null;
     if (!first) return null;
@@ -67,7 +84,7 @@ export async function resolveBinary(
   }
   if (name === "libreoffice") {
     const sys = (await which("soffice")) ?? (await which("libreoffice"));
-    return sys ? { path: sys, source: "system" } : null;
+    return sys ? { path: await preferSofficeCom(sys), source: "system" } : null;
   }
   const sys = await which(name);
   return sys ? { path: sys, source: "system" } : null;

@@ -1,7 +1,7 @@
 {
   "name": "darkconverter",
   "private": true,
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Any file. Local speed. A privacy-focused desktop file converter.",
   "license": "MIT",
   "type": "module",

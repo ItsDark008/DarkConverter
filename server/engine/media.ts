@@ -10,7 +10,7 @@ async function probeDurationSeconds(ffprobeBin: string, inputPath: string): Prom
     const { stdout } = await execFileAsync(
       ffprobeBin,
       ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", inputPath],
-      { timeout: 8000 },
+      { timeout: 8000, windowsHide: true },
     );
     const secs = Number(stdout.trim());
     return Number.isFinite(secs) && secs > 0 ? secs : null;
@@ -193,7 +193,7 @@ export async function convertMedia(ctx: ConvertContext): Promise<void> {
   ctx.onProgress(totalSecs ? 0.02 : null, `Transcoding to ${ctx.targetFormat.toUpperCase()}`);
 
   await new Promise<void>((resolve, reject) => {
-    const child = spawn(ffmpegBin, args, { stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(ffmpegBin, args, { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
     let stderrTail = "";
     let stdoutBuf = "";
 
