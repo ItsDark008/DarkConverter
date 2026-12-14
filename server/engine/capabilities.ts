@@ -76,12 +76,11 @@ export async function resolveBinary(
 export async function probeTools(binDir: string, allowSystem = true, forceRefresh = false): Promise<EngineToolStatus[]> {
   if (cachedTools && cachedAllowSystem === allowSystem && !forceRefresh) return cachedTools;
 
-  const [ffmpegRes, ffprobeRes, sevenZipRes, tarRes, gzipPath, sofficeRes] = await Promise.all([
+  const [ffmpegRes, ffprobeRes, sevenZipRes, tarRes, sofficeRes] = await Promise.all([
     resolveBinary(binDir, "ffmpeg", allowSystem),
     resolveBinary(binDir, "ffprobe", allowSystem),
     resolveBinary(binDir, "7z", allowSystem),
     resolveBinary(binDir, "tar", allowSystem),
-    allowSystem ? which("gzip") : Promise.resolve(null),
     resolveBinary(binDir, "libreoffice", allowSystem),
   ]);
 
