@@ -42,13 +42,13 @@ Built with **Tauri**, **Rust**, **React**, and **TypeScript**, DarkConverter fea
 - Bitrate (`64–320 kbps`), sample rate (`48 / 44.1 / 22.05 kHz`), Stereo/Mono channels, loudness normalization (`-14 LUFS`), and start/end trimming.
 
 **Documents, Data & Archives**
-- **Documents**: `PDF`, `DOCX`, `Markdown (.md)`, `HTML`, `TXT`, `RTF`, `ODT` (plus optional LibreOffice support for legacy `.doc`).
+- **Documents**: `PDF`, `DOCX`, `PPTX` (input), `Markdown (.md)`, `HTML`, `TXT`, `RTF`, `ODT` (plus optional LibreOffice support for legacy `.doc` and high-fidelity `PPTX → PDF`).
 - **Data**: `JSON`, `XML`, `CSV`, `YAML`, `TOML` with pretty-print, indentation and CSV delimiter controls (`,`, `;`, `Tab`).
 - **Archives**: `ZIP`, `TAR`, `GZ` (`.tar.gz`), `7Z` with compression levels (`Store`, `Fast`, `Normal`, `Maximum`) and zip-slip path-traversal protection.
 
 **Desktop Experience**
 - Direct output folder workflow (`Open`, `Show in folder`, configurable default folder, safe rename or overwrite).
-- One-click in-app engine downloads (FFmpeg, FFprobe, 7-Zip and LibreOffice AppImage) with live progress bars.
+- One-click in-app engine downloads (FFmpeg, FFprobe, 7-Zip, tar and LibreOffice for Linux/Windows) with live progress bars.
 - Signed automatic application updates (`Download and install`, `Only notify me`, or `Off`).
 - Pure-black OLED theme (with customizable base tint) and Dark theme, custom accent colors, comfortable/compact density, collapsible sidebar, and full **English & Italian** localization.
 
@@ -59,7 +59,7 @@ Built with **Tauri**, **Rust**, **React**, and **TypeScript**, DarkConverter fea
 | **Images** | `PNG`, `JPG`, `JPEG`, `WEBP`, `AVIF`, `GIF`, `SVG`, `ICO` | `PNG`, `JPG`, `JPEG`, `WEBP`, `AVIF`, `GIF`, `SVG`, `ICO`, `PDF` |
 | **Video** | `MP4`, `MKV`, `MOV`, `WEBM`, `AVI` | `MP4`, `MKV`, `MOV`, `WEBM`, `AVI`, `GIF`, `MP3`, `WAV`, `FLAC`, `M4A` |
 | **Audio** | `MP3`, `WAV`, `FLAC`, `AAC`, `OGG`, `M4A` | `MP3`, `WAV`, `FLAC`, `AAC`, `OGG`, `M4A` |
-| **Documents** | `PDF`, `DOCX`, `MD`, `HTML`, `TXT`, `RTF`, `ODT`, `DOC`* | `PDF`, `DOCX`, `MD`, `HTML`, `TXT`, `RTF`, `ODT`, `DOC`* |
+| **Documents** | `PDF`, `DOCX`, `PPTX`, `MD`, `HTML`, `TXT`, `RTF`, `ODT`, `DOC`* | `PDF`, `DOCX`, `MD`, `HTML`, `TXT`, `RTF`, `ODT`, `DOC`* |
 | **Data** | `JSON`, `XML`, `CSV`, `YAML`, `TOML` | `JSON`, `XML`, `CSV`, `YAML`, `TOML` |
 | **Archives** | `ZIP`, `TAR`, `GZ`, `7Z` | `ZIP`, `TAR`, `GZ`, `7Z` |
 
